@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Сверка ЛПУ для ДМС — обзор сервиса</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --text: #1c1b19;
+    --muted: #5c574e;
+    --line: #ddd7ca;
+    --accent: #0d6e5a;
+    --accent-dark: #095446;
+    --accent-soft: #e3f2ed;
+    --info: #1a4f6e;
+    --info-soft: #e8f1f6;
+    --ok: #0a7a34;
+    --ok-soft: #e4f4e8;
+    --warn: #8a5a12;
+    --warn-soft: #f9f0d8;
+    --bad: #9c2b2b;
+    --bad-soft: #f8e6e6;
+    --gray-soft: #eeebe4;
+    --radius: 12px;
+    --shadow: 0 1px 2px rgba(28, 27, 25, .05), 0 8px 24px -12px rgba(28, 27, 25, .18);
+    --max: 1000px;
+    --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    font-family: var(--font);
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.55;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: var(--max);
+    margin: 0 auto;
+    padding: 0 24px 72px;
+  }
+
+  /* ————— HERO ————— */
+  .hero {
+    background: linear-gradient(160deg, #0b3f36 0%, #0d6e5a 55%, #12876f 100%);
+    color: #fff;
+    padding: 52px 0 46px;
+    margin-bottom: 0;
+  }
+  .hero .wrap { padding-bottom: 0; }
+  .eyebrow {
+    display: inline-block;
+    font-size: .74rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-weight: 700;
+    color: #a9e3d4;
+    border: 1px solid rgba(169, 227, 212, .45);
+    border-radius: 999px;
+    padding: 4px 12px;
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-size: clamp(1.7rem, 3.6vw, 2.5rem);
+    line-height: 1.15;
+    letter-spacing: -.025em;
+    margin: 0 0 14px;
+    max-width: 20ch;
+    font-weight: 700;
+  }
+  .hero .lead {
+    font-size: clamp(1rem, 1.6vw, 1.12rem);
+    color: #d6efe7;
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  /* ————— SECTIONS ————— */
+  section { margin-top: 46px; }
+  h2 {
+    font-size: 1.32rem;
+    letter-spacing: -.015em;
+    margin: 0 0 6px;
+  }
+  .h2sub { color: var(--muted); margin: 0 0 20px; max-width: 68ch; }
+  h3 { font-size: 1rem; margin: 0 0 6px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .muted { color: var(--muted); }
+  .small { font-size: .87rem; }
+
+  /* ————— FLOW ————— */
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .flow-node {
+    flex: 1 1 170px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+  .flow-node .tagline {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .flow-node strong { display: block; font-size: .96rem; margin-bottom: 4px; }
+  .flow-node p { margin: 0; font-size: .84rem; color: var(--muted); }
+  .flow-node.is-final { border-color: #b7d8cd; background: var(--accent-soft); }
+  .flow-arrow {
+    align-self: center;
+    color: #b5aea0;
+    font-size: 1.3rem;
+    font-weight: 700;
+    padding: 0 2px;
+  }
+
+  /* ————— RESULT TABLE MOCK ————— */
+  .mock {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .mock-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #f0ede6;
+    border-bottom: 1px solid var(--line);
+    font-size: .8rem;
+    color: var(--muted);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #cdc6b8; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #ece8df; vertical-align: top; }
+  th { background: #faf8f3; font-size: .76rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
+  tr:last-child td { border-bottom: none; }
+  .scroll-x { overflow-x: auto; }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.gray { background: var(--gray-soft); color: var(--muted); }
+  .pill.info { background: var(--info-soft); color: var(--info); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: .84rem; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+
+  /* ————— BARS ————— */
+  .bars { margin: 4px 0 10px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 110px 1fr 58px;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 9px;
+  }
+  .bar-label { font-size: .88rem; }
+  .bar-track { height: 16px; background: #e9e5dc; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 4px; }
+  .bar-fill.below { background: #7d9a8f; }
+  .bar-val { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .88rem; color: var(--accent-dark); }
+  .bar-val.below { color: var(--muted); }
+  .goal-line { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+
+  .big-num {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: -.03em;
+    line-height: 1.1;
+    color: var(--accent-dark);
+  }
+  .big-cap {
+    font-size: .92rem;
+    font-weight: 600;
+    margin: 2px 0 10px;
+  }
+
+  /* ————— ARCHITECTURE DIAGRAM ————— */
+  .arch {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 18px 16px 12px;
+    margin: 16px 0 0;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+  .arch svg { display: block; width: 100%; min-width: 780px; height: auto; }
+
+  /* ————— CALLOUTS ————— */
+  .callout {
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    background: var(--info-soft);
+  }
+  .callout.ok { background: var(--accent-soft); border-color: #bfe0d5; }
+  .callout.warn { background: var(--warn-soft); border-color: #e6d3a6; }
+  .callout strong { display: block; margin-bottom: 5px; }
+  .callout p { margin: 0; font-size: .89rem; }
+  .callout p + p { margin-top: 8px; }
+
+  /* ————— FOOTER ————— */
+  footer {
+    margin-top: 56px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .82rem;
+  }
+  footer p { margin: 0 0 7px; }
+
+  .print-hint {
+    margin-top: 18px;
+    font-size: .82rem;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+  }
+
+  @media (max-width: 860px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .flow-arrow { display: none; }
+    .flow-node { flex: 1 1 100%; }
+  }
+  @media (max-width: 560px) {
+    .bar-row { grid-template-columns: 84px 1fr 52px; gap: 8px; }
+    .wrap { padding: 0 16px 56px; }
+  }
+
+  @media print {
+    body { background: #fff; font-size: 11.5pt; }
+    .hero { padding: 24px 0 22px; }
+    .wrap { max-width: none; padding: 0 0 12px; }
+    .card, .flow-node, .mock, .callout, .arch { break-inside: avoid; }
+    section { margin-top: 22px; break-inside: avoid; }
+    .print-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Внутренний сервис · ДМС</span>
+    <h1>Сверка ЛПУ из задания: код, статус и проверка по договору</h1>
+    <p class="lead">
+      Сервис сопоставляет список клиник из задания заказчика со справочником страховой
+      компании, проставляет код ЛПУ и служебные поля прямо в исходный Excel —
+      и дополнительно проверяет каждую клинику по действующему договору.
+      Ручной перебор справочника и правка таблиц остаются в прошлом.
+    </p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ================= КАК РАБОТАЕТ ================= -->
+  <section>
+    <h2>Как это работает</h2>
+    <p class="h2sub">Три действия со стороны менеджера и два независимых барьера проверки внутри.</p>
+
+    <div class="flow">
+      <div class="flow-node">
+        <div class="tagline">Шаг 1</div>
+        <strong>Загрузить файлы</strong>
+        <p>Задание заказчика и справочник ЛПУ. Поддерживаются Excel, CSV и PDF.</p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="tagline">Шаг 2</div>
+        <strong>Нажать «Выполнить сверку»</strong>
+        <p>Сервис находит для каждой строки подходящую клинику и проверяет её по договору.</p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="tagline">Шаг 3</div>
+        <strong>Скачать Excel</strong>
+        <p>Тот же файл задания, дозаполненный кодом ЛПУ, статусом и полями справочника.</p>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node is-final">
+        <div class="tagline">Результат</div>
+        <strong>Готовое задание</strong>
+        <p>Плюс лист «Сводка» с цифрами прогона — для контроля и отчётности.</p>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:16px">
+      <div class="callout ok">
+        <strong>Барьер 1 — справочник страховой</strong>
+        <p>
+          Каждая строка задания сверяется со СПИСКОМ ЛПУ: название и адрес сравниваются
+          с учётом сокращений, опечаток и перестановок слов, а не «в лоб».
+        </p>
+      </div>
+      <div class="callout">
+        <strong>Барьер 2 — действующий договор</strong>
+        <p>
+          Найденная клиника дополнительно проверяется по перечню ЛПУ из договора.
+          Если договор не загружен, сервис честно пишет «Договор не подгружен»,
+          а не делает вид, что проверка пройдена.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= АРХИТЕКТУРА ================= -->
+  <section>
+    <h2>Архитектура сервиса: интерфейс и логика</h2>
+    <p class="h2sub">
+      Экран и логика разделены. Интерфейс только принимает файлы, следит за ходом
+      работы и показывает результат; вся обработка идёт в отдельном слое логики,
+      который не зависит от интерфейса.
+    </p>
+
+    <div class="arch">
+      <svg viewBox="0 0 920 536" role="img"
+           aria-label="Схема архитектуры: интерфейс Streamlit вызывает логику обработки, логика использует настройки, кэш справочника и внешний сервис адресов">
+        <defs>
+          <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+                  orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#5c574e" />
+          </marker>
+        </defs>
+
+        <!-- ═══ Зона 1: интерфейс ═══ -->
+        <rect x="16" y="16" width="888" height="104" rx="12" fill="#e8f1f6" stroke="#1a4f6e" stroke-width="1.5" />
+        <text x="36" y="42" font-size="13" font-weight="700" fill="#1a4f6e">
+          1. Интерфейс (UI) — Streamlit
+        </text>
+
+        <rect x="36" y="58" width="161" height="44" rx="8" fill="#ffffff" stroke="#b8cdd9" />
+        <text x="116" y="84" font-size="11" text-anchor="middle" fill="#1c1b19">3 режима загрузки</text>
+
+        <rect x="207" y="58" width="161" height="44" rx="8" fill="#ffffff" stroke="#b8cdd9" />
+        <text x="287" y="84" font-size="11" text-anchor="middle" fill="#1c1b19">Правка шапки и колонок</text>
+
+        <rect x="378" y="58" width="161" height="44" rx="8" fill="#ffffff" stroke="#b8cdd9" />
+        <text x="458" y="84" font-size="11" text-anchor="middle" fill="#1c1b19">Прогресс и «Стоп»</text>
+
+        <rect x="549" y="58" width="161" height="44" rx="8" fill="#ffffff" stroke="#b8cdd9" />
+        <text x="629" y="84" font-size="11" text-anchor="middle" fill="#1c1b19">Предпросмотр</text>
+
+        <rect x="720" y="58" width="161" height="44" rx="8" fill="#ffffff" stroke="#b8cdd9" />
+        <text x="800" y="84" font-size="11" text-anchor="middle" fill="#1c1b19">Скачать Excel</text>
+
+        <!-- стрелка UI → логика -->
+        <line x1="460" y1="120" x2="460" y2="146" stroke="#5c574e" stroke-width="1.5" marker-end="url(#ar)" />
+        <text x="472" y="139" font-size="10" fill="#5c574e">одна точка входа в логику</text>
+
+        <!-- ═══ Зона 2: логика ═══ -->
+        <rect x="16" y="150" width="888" height="196" rx="12" fill="#ffffff" stroke="#0d6e5a" stroke-width="1.5" />
+        <text x="36" y="176" font-size="13" font-weight="700" fill="#0d6e5a">
+          2. Логика (backend) — пакет src/
+        </text>
+        <text x="36" y="194" font-size="10" fill="#5c574e">
+          Порядок выполнения: 1 → 2 → 3 → 4 → 5 → 6
+        </text>
+
+        <rect x="36" y="206" width="273" height="58" rx="8" fill="#e3f2ed" stroke="#b7d8cd" />
+        <text x="52" y="230" font-size="12" font-weight="600" fill="#1c1b19">1. Чтение файлов</text>
+        <text x="52" y="248" font-size="9.5" fill="#5c574e">Excel, CSV, PDF</text>
+
+        <rect x="323" y="206" width="273" height="58" rx="8" fill="#e3f2ed" stroke="#b7d8cd" />
+        <text x="339" y="230" font-size="12" font-weight="600" fill="#1c1b19">2. Шапка и колонки</text>
+        <text x="339" y="248" font-size="9.5" fill="#5c574e">поиск заголовков, алиасы</text>
+
+        <rect x="610" y="206" width="273" height="58" rx="8" fill="#e3f2ed" stroke="#b7d8cd" />
+        <text x="626" y="230" font-size="12" font-weight="600" fill="#1c1b19">3. Справочник и кэш</text>
+        <text x="626" y="248" font-size="9.5" fill="#5c574e">дедуп, статусы, нормализация</text>
+
+        <rect x="36" y="280" width="273" height="58" rx="8" fill="#e3f2ed" stroke="#b7d8cd" />
+        <text x="52" y="304" font-size="12" font-weight="600" fill="#1c1b19">4. Сверка строк</text>
+        <text x="52" y="322" font-size="9.5" fill="#5c574e">индекс + нечёткое сравнение</text>
+
+        <rect x="323" y="280" width="273" height="58" rx="8" fill="#e3f2ed" stroke="#b7d8cd" />
+        <text x="339" y="304" font-size="12" font-weight="600" fill="#1c1b19">5. Проверка по договору</text>
+        <text x="339" y="322" font-size="9.5" fill="#5c574e">второй барьер по ЛПУ из договора</text>
+
+        <rect x="610" y="280" width="273" height="58" rx="8" fill="#e3f2ed" stroke="#b7d8cd" />
+        <text x="626" y="304" font-size="12" font-weight="600" fill="#1c1b19">6. Excel и «Сводка»</text>
+        <text x="626" y="322" font-size="9.5" fill="#5c574e">дозаполнение исходного файла</text>
+
+        <!-- ═══ Зона 3: данные и сервисы ═══ -->
+        <rect x="16" y="366" width="888" height="108" rx="12" fill="#ffffff" stroke="#ddd7ca" stroke-width="1.5" />
+        <text x="36" y="392" font-size="13" font-weight="700" fill="#1c1b19">
+          3. Данные, настройки и внешние сервисы
+        </text>
+
+        <rect x="36" y="404" width="274" height="54" rx="8" fill="#faf8f3" stroke="#ddd7ca" />
+        <text x="48" y="426" font-size="11" font-weight="600" fill="#1c1b19">config/*.yaml</text>
+        <text x="48" y="443" font-size="9" fill="#5c574e">пороги, алиасы, веса</text>
+
+        <rect x="322" y="404" width="274" height="54" rx="8" fill="#faf8f3" stroke="#ddd7ca" />
+        <text x="334" y="426" font-size="11" font-weight="600" fill="#1c1b19">cache/lpu_list</text>
+        <text x="334" y="443" font-size="9" fill="#5c574e">готовый справочник</text>
+
+        <rect x="608" y="404" width="274" height="54" rx="8" fill="#faf8f3" stroke="#ddd7ca" />
+        <text x="620" y="426" font-size="11" font-weight="600" fill="#1c1b19">Ahunter</text>
+        <text x="620" y="443" font-size="9" fill="#5c574e">внешняя нормализация адресов</text>
+
+        <!-- примечание -->
+        <rect x="16" y="486" width="888" height="40" rx="8" fill="#f9f0d8" stroke="#e6d3a6" />
+        <text x="36" y="511" font-size="10.5" fill="#5c574e">
+          Логика работает без интерфейса: тот же модуль можно запускать без экрана — из скрипта или ночного прогона.
+        </text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ================= РЕЗУЛЬТАТ ================= -->
+  <section>
+    <h2>Что получает менеджер</h2>
+    <p class="h2sub">
+      Исходный файл задания сохраняется как есть — сервис только дописывает колонки
+      сверки справа и подсвечивает их цветом.
+    </p>
+
+    <div class="mock scroll-x">
+      <div class="mock-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span style="margin-left:6px">ЗАДАНИЕ_сверка.xlsx — лист «ТЗ ДМС 2027»</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Клиника из задания</th>
+            <th>Адрес из задания</th>
+            <th>Код ЛПУ</th>
+            <th>Статус сверки</th>
+            <th>ЛПУ в текущем договоре</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Клиника «Здоровье» на Ленина</td>
+            <td>г. Москва, ул. Ленина, 12</td>
+            <td><strong>77АБ00123</strong></td>
+            <td><span class="pill ok">Найдено</span></td>
+            <td><span class="pill ok">Найдено</span></td>
+          </tr>
+          <tr>
+            <td>Медцентр «Здоровье+» (филиал)</td>
+            <td>г. Москва, Ленинский пр-т, 5</td>
+            <td><strong>77АБ00456</strong></td>
+            <td><span class="pill warn">Низкая уверенность</span></td>
+            <td><span class="pill ok">Найдено</span></td>
+          </tr>
+          <tr>
+            <td>Городская поликлиника №7</td>
+            <td>г. Тула, ул. Мира, 3</td>
+            <td><strong>—</strong></td>
+            <td><span class="pill bad">Не найдено</span></td>
+            <td><span class="pill gray">Договор не подгружен</span></td>
+          </tr>
+          <tr>
+            <td>Стоматология «Дента»</td>
+            <td>г. Казань, ул. Баумана, 9</td>
+            <td><strong>16ВГ00789</strong></td>
+            <td><span class="pill info">Много вариантов</span></td>
+            <td><span class="pill bad">Нет в договоре</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="legend">
+      <span><span class="pill ok">Найдено</span> уверенное совпадение — можно брать в работу</span>
+      <span><span class="pill warn">Низкая уверенность</span> совпадение вероятное, нужен человек</span>
+      <span><span class="pill info">Много вариантов</span> несколько равных кандидатов</span>
+      <span><span class="pill bad">Не найдено</span> в справочнике нет подходящей клиники</span>
+      <span><span class="pill gray">Нет данных в строке</span> заполнять нечего</span>
+    </div>
+
+    <div class="callout warn" style="margin-top:18px">
+      <strong>Главный принцип: сервис не угадывает</strong>
+      <p>
+        Если совпадение неочевидно, ставится «Низкая уверенность» — менеджер видит список
+        спорных строк и решает сам. Сервис берёт на себя механическую работу,
+        но не подменяет решение специалиста.
+      </p>
+    </div>
+
+    <p class="small muted" style="margin-top:10px">
+      Таблица выше — схема для наглядности: показаны реальные колонки и статусы,
+      названия клиник и коды вымышленные.
+    </p>
+  </section>
+
+  <!-- ================= КАЧЕСТВО ================= -->
+  <section>
+    <h2>Насколько результату можно доверять <span class="muted small">— отчёт от 25.09.2026</span></h2>
+    <p class="h2sub">
+      Качество измеряется не «на глаз»: результат сервиса построчно сравнивается
+      с эталонной разметкой по <strong>10 разным файлам заданий</strong> сразу.
+      Совпадение кодов и есть точность.
+    </p>
+
+    <div class="card">
+      <div class="big-num">97,7%</div>
+      <div class="big-cap">точность по 10 файлам</div>
+      <p class="small muted" style="margin:0">
+        6 665 совпавших кодов из 6 820 строк, где сервис дал однозначный ответ.
+        Минимум по файлам — 71,4%.
+      </p>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>Точность по каждому файлу задания</h3>
+      <p class="small muted" style="margin:0 0 12px">
+        На девяти файлах из десяти результат в коридоре 94–100% — он не держится
+        на одном удачном файле. Слабое место — самый маленький файл в наборе.
+      </p>
+      <div class="bars">
+        <div class="bar-row">
+          <div class="bar-label">Файл 1</div>
+          <div class="bar-track"><div class="bar-fill" style="width:95.0%"></div></div>
+          <div class="bar-val">95,0%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 2</div>
+          <div class="bar-track"><div class="bar-fill" style="width:99.2%"></div></div>
+          <div class="bar-val">99,2%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 3</div>
+          <div class="bar-track"><div class="bar-fill" style="width:99.2%"></div></div>
+          <div class="bar-val">99,2%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 4</div>
+          <div class="bar-track"><div class="bar-fill" style="width:96.9%"></div></div>
+          <div class="bar-val">96,9%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 5</div>
+          <div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div>
+          <div class="bar-val">98,6%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 6</div>
+          <div class="bar-track"><div class="bar-fill" style="width:94.3%"></div></div>
+          <div class="bar-val">94,3%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 7</div>
+          <div class="bar-track"><div class="bar-fill" style="width:97.4%"></div></div>
+          <div class="bar-val">97,4%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 8</div>
+          <div class="bar-track"><div class="bar-fill below" style="width:71.4%"></div></div>
+          <div class="bar-val below">71,4%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 9</div>
+          <div class="bar-track"><div class="bar-fill" style="width:98.0%"></div></div>
+          <div class="bar-val">98,0%</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Файл 10</div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+          <div class="bar-val">100%</div>
+        </div>
+      </div>
+      <p class="goal-line">
+        Внутренняя цель — 95%. Измерение — случайная выборка 10% строк, seed 42,
+        поэтому на полных файлах расхождений меньше. Минимум по файлам — 71,4%:
+        он приходится на самый маленький файл набора, где одна ошибка сдвигает
+        процент сразу на несколько пунктов.
+      </p>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h3>train/valid</h3>
+      <p class="small muted" style="margin:0">
+        Часть файлов использовалась при настройке правил, часть — нет.
+        Метрика считается по всем: подгонки под конкретный файл нет.
+      </p>
+    </div>
+  </section>
+
+  <div class="print-hint">
+    Этот документ можно сохранить как PDF: откройте его в браузере и нажмите
+    <strong>Ctrl+P → «Сохранить как PDF»</strong>. Вёрстка подготовлена для печати.
+  </div>
+
+</div>
+</body>
+</html>

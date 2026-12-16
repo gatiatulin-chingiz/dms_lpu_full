@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ночной отчёт — сверка ЛПУ</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --text: #e7ecf3;
+      --muted: #8b9bb4;
+      --accent: #3d9cf0;
+      --ok: #3ecf8e;
+      --warn: #e6b84d;
+      --bad: #e86a6a;
+      --line: #2a3548;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: linear-gradient(165deg, #0c1018 0%, #152033 50%, #0f1419 100%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    main { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    h1 { font-size: 1.75rem; font-weight: 650; margin: 0 0 0.35rem; letter-spacing: -0.02em; }
+    h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; color: var(--accent); font-weight: 600; }
+    h3 { font-size: 0.95rem; margin: 1.25rem 0 0.5rem; color: var(--muted); font-weight: 600; }
+    .sub { color: var(--muted); margin-bottom: 1.75rem; }
+    .grid { display: grid; gap: 0.85rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+    .card .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .card .value { font-size: 1.35rem; font-weight: 650; margin-top: 0.2rem; }
+    .ok { color: var(--ok); }
+    .warn { color: var(--warn); }
+    .bad { color: var(--bad); }
+    ul.done { padding-left: 1.2rem; margin: 0.5rem 0 0; }
+    ul.done li { margin: 0.35rem 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: var(--panel);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      margin-bottom: 0.75rem;
+    }
+    th, td { padding: 0.5rem 0.7rem; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; }
+    tr:last-child td { border-bottom: none; }
+    tr.ex-row { background: rgba(61, 156, 240, 0.08); font-weight: 600; }
+    tr.sheet-row td:first-child { padding-left: 1.4rem; color: var(--muted); font-weight: 400; }
+    .mono { font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; }
+    .meta { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0 1rem; }
+    footer { margin-top: 2.5rem; color: var(--muted); font-size: 0.85rem; }
+    details { margin: 0.5rem 0 1rem; }
+    summary { cursor: pointer; color: var(--accent); margin-bottom: 0.5rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Ночной прогон сверки ЛПУ</h1>
+  <p class="sub" id="subtitle">Результаты метрик train / valid · stub Ahunter</p>
+
+  <div class="grid" id="kpis"></div>
+
+  <h2>Что сделано</h2>
+  <div class="card">
+    <ul class="done">
+      <li>Прод-пайплайн без Mainslab; СПИСОК ЛПУ — источник кодов</li>
+      <li>Сплит examples: train (1–5) / valid (6–8) / test (9–11)</li>
+      <li>Метрики всегда на train+valid; в отчёт пишется фактическое время</li>
+      <li>Ускорение: кэш конфигов, индекс без iterrows + n-grams, кэш адресов, больше потоков</li>
+      <li>Progress bar в логе Cursor — отдельные строки, без «каши» из \\r</li>
+      <li>Расхождения с Mainslab в offline → «Низкая уверенность»</li>
+    </ul>
+  </div>
+
+  <h2>Сводка прогонов</h2>
+  <table>
+    <thead>
+      <tr><th>Прогон</th><th>Split</th><th>Sample</th><th>Train median</th><th>Valid median</th><th>Время</th><th>Файл</th></tr>
+    </thead>
+    <tbody id="runs"></tbody>
+  </table>
+
+  <h2>Подробно: прогон 10%</h2>
+  <p class="meta" id="detail10-meta"></p>
+  <div class="grid" id="kpis10"></div>
+  <h3>Train — примеры и листы</h3>
+  <table>
+    <thead>
+      <tr><th>Пример / лист</th><th>Median / rate</th><th>Pooled</th><th>Match/Compared</th><th>MULTI excl.</th></tr>
+    </thead>
+    <tbody id="detail10-train"></tbody>
+  </table>
+  <h3>Valid — примеры и листы</h3>
+  <table>
+    <thead>
+      <tr><th>Пример / лист</th><th>Median / rate</th><th>Pooled</th><th>Match/Compared</th><th>MULTI excl.</th></tr>
+    </thead>
+    <tbody id="detail10-valid"></tbody>
+  </table>
+  <details>
+    <summary>Слабые листы (&lt;90%, compared &gt; 0)</summary>
+    <table>
+      <thead>
+        <tr><th>Split</th><th>Пример</th><th>Лист</th><th>Rate</th><th>Match/Compared</th><th>MULTI</th></tr>
+      </thead>
+      <tbody id="weak10"></tbody>
+    </table>
+  </details>
+
+  <h2>Подробно: прогон 1%+5%</h2>
+  <p class="meta" id="detail1-meta"></p>
+  <table>
+    <thead>
+      <tr><th>Split</th><th>Пример</th><th>Median</th><th>Pooled</th><th>Match/Compared</th></tr>
+    </thead>
+    <tbody id="examples1"></tbody>
+  </table>
+  <details>
+    <summary>Листы 1%+5%</summary>
+    <table>
+      <thead>
+        <tr><th>Split</th><th>Пример</th><th>Лист</th><th>Rate</th><th>Match/Compared</th><th>MULTI</th></tr>
+      </thead>
+      <tbody id="sheets1"></tbody>
+    </table>
+  </details>
+
+  <footer>
+    Источник истины — СПИСОК ЛПУ. Mainslab только offline-метрики.
+    Правим код/YAML только по train. Метрика: median rate_ex_multi (без «Много вариантов»).
+  </footer>
+</main>
+<script>
+const REPORT = __REPORT_JSON__;
+
+function pct(x) {
+  if (x == null || Number.isNaN(Number(x))) return "—";
+  return (100 * Number(x)).toFixed(1) + "%";
+}
+function cls(x) {
+  if (x == null || Number.isNaN(Number(x))) return "";
+  const v = Number(x);
+  if (v >= 0.9) return "ok";
+  if (v >= 0.75) return "warn";
+  return "bad";
+}
+function fmtMin(sec) {
+  if (sec == null) return "—";
+  const m = Number(sec) / 60;
+  return m >= 60 ? (m / 60).toFixed(1) + " ч" : m.toFixed(1) + " мин";
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+
+document.getElementById("subtitle").textContent =
+  `Сгенерировано ${REPORT.generated_at || ""} · ${REPORT.runs.length} прогон(ов)`
+  + (REPORT.filter_note ? ` · ${REPORT.filter_note}` : "");
+
+const run10 = REPORT.run_10 || {};
+const run1 = REPORT.run_1 || {};
+const sm10 = run10.split_medians || {};
+const sm1 = run1.split_medians || {};
+
+[
+  { label: "Train 10%", value: pct(sm10.train), c: cls(sm10.train) },
+  { label: "Valid 10%", value: pct(sm10.valid), c: cls(sm10.valid) },
+  { label: "Время 10%", value: fmtMin(run10.elapsed_sec), c: "" },
+  { label: "Train 1%", value: pct(sm1.train), c: cls(sm1.train) },
+  { label: "Valid 1%", value: pct(sm1.valid), c: cls(sm1.valid) },
+  { label: "Гейт 10%", value: (REPORT.gate && REPORT.gate.status) || "—", c: (REPORT.gate && REPORT.gate.ok) ? "ok" : "warn" },
+].forEach(k => {
+  const d = document.createElement("div");
+  d.className = "card";
+  d.innerHTML = `<div class="label">${k.label}</div><div class="value ${k.c}">${k.value}</div>`;
+  document.getElementById("kpis").appendChild(d);
+});
+
+const runsBody = document.getElementById("runs");
+(REPORT.runs || []).forEach(r => {
+  const sm = r.split_medians || {};
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td>${esc(r.label || r.name)}</td>
+    <td class="mono">${esc(r.split || "—")}</td>
+    <td class="mono">${esc(r.sample_label || r.sample_frac)}</td>
+    <td class="${cls(sm.train)}">${pct(sm.train)}</td>
+    <td class="${cls(sm.valid)}">${pct(sm.valid)}</td>
+    <td>${fmtMin(r.elapsed_sec)}</td>
+    <td class="mono">${esc(r.file || "—")}</td>`;
+  runsBody.appendChild(tr);
+});
+
+function fillDetail(metaId, kpisId, trainId, validId, weakId, run) {
+  const el = document.getElementById(metaId);
+  if (!run || !run.file) {
+    el.textContent = "Нет данных";
+    return;
+  }
+  el.textContent = [
+    run.file,
+    run.started_at ? `старт ${run.started_at}` : "",
+    run.ended_at ? `конец ${run.ended_at}` : "",
+    run.elapsed_sec != null ? `elapsed ${fmtMin(run.elapsed_sec)}` : "",
+    `seed=${run.sample_seed ?? "—"}`,
+  ].filter(Boolean).join(" · ");
+
+  if (kpisId) {
+    const sm = run.split_medians || {};
+    const box = document.getElementById(kpisId);
+    const totals = run.totals || {};
+    [
+      { label: "Строк сэмпла (est.)", value: run.sample_rows_est != null ? String(run.sample_rows_est) : "—" },
+      { label: "Compared (все)", value: totals.compared != null ? String(totals.compared) : "—" },
+      { label: "Match (все)", value: totals.match != null ? String(totals.match) : "—" },
+      { label: "Pooled all", value: pct(totals.pooled), c: cls(totals.pooled) },
+    ].forEach(k => {
+      const d = document.createElement("div");
+      d.className = "card";
+      d.innerHTML = `<div class="label">${k.label}</div><div class="value ${k.c || ""}">${k.value}</div>`;
+      box.appendChild(d);
+    });
+  }
+
+  function fillSplit(tbodyId, splitName) {
+    const tb = document.getElementById(tbodyId);
+    const examples = (run.summary || []).filter(s => (s.split || "") === splitName);
+    examples.forEach(ex => {
+      const tr = document.createElement("tr");
+      tr.className = "ex-row";
+      tr.innerHTML = `
+        <td>${esc(ex.example)}</td>
+        <td class="${cls(ex.median_rate_ex_multi)}">${pct(ex.median_rate_ex_multi)}</td>
+        <td class="${cls(ex.pooled_rate_ex_multi)}">${pct(ex.pooled_rate_ex_multi)}</td>
+        <td class="mono">${ex.match}/${ex.compared}</td>
+        <td class="mono">sheets ${ex.sheets_with_compared}/${ex.sheets}</td>`;
+      tb.appendChild(tr);
+      (ex.sheet_rates || []).forEach(sh => {
+        const tr2 = document.createElement("tr");
+        tr2.className = "sheet-row";
+        tr2.innerHTML = `
+          <td>${esc(sh.sheet || "(лист)")}</td>
+          <td class="${cls(sh.rate_ex_multi)}">${pct(sh.rate_ex_multi)}</td>
+          <td>—</td>
+          <td class="mono">${sh.match}/${sh.compared}</td>
+          <td class="mono">${sh.multi_excluded ?? 0}</td>`;
+        tb.appendChild(tr2);
+      });
+    });
+    if (!examples.length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="5">Нет примеров</td>`;
+      tb.appendChild(tr);
+    }
+  }
+  fillSplit(trainId, "train");
+  fillSplit(validId, "valid");
+
+  if (weakId) {
+    const wb = document.getElementById(weakId);
+    const weak = [];
+    (run.summary || []).forEach(ex => {
+      (ex.sheet_rates || []).forEach(sh => {
+        if ((sh.compared || 0) > 0 && Number(sh.rate_ex_multi) < 0.9) {
+          weak.push({ split: ex.split, example: ex.example, ...sh });
+        }
+      });
+    });
+    weak.sort((a, b) => a.rate_ex_multi - b.rate_ex_multi);
+    if (!weak.length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="6" class="ok">Нет слабых листов</td>`;
+      wb.appendChild(tr);
+    } else {
+      weak.forEach(w => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${esc(w.split)}</td>
+          <td>${esc(w.example)}</td>
+          <td>${esc(w.sheet)}</td>
+          <td class="${cls(w.rate_ex_multi)}">${pct(w.rate_ex_multi)}</td>
+          <td class="mono">${w.match}/${w.compared}</td>
+          <td class="mono">${w.multi_excluded ?? 0}</td>`;
+        wb.appendChild(tr);
+      });
+    }
+  }
+}
+
+fillDetail("detail10-meta", "kpis10", "detail10-train", "detail10-valid", "weak10", run10);
+
+document.getElementById("detail1-meta").textContent = run1.file
+  ? `${run1.file} · ${fmtMin(run1.elapsed_sec)} · seed=${run1.sample_seed ?? "—"}`
+  : "Нет данных";
+
+(run1.summary || []).forEach(e => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td>${esc(e.split)}</td>
+    <td>${esc(e.example)}</td>
+    <td class="${cls(e.median_rate_ex_multi)}">${pct(e.median_rate_ex_multi)}</td>
+    <td class="${cls(e.pooled_rate_ex_multi)}">${pct(e.pooled_rate_ex_multi)}</td>
+    <td class="mono">${e.match}/${e.compared}</td>`;
+  document.getElementById("examples1").appendChild(tr);
+});
+
+(run1.summary || []).forEach(ex => {
+  (ex.sheet_rates || []).forEach(sh => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${esc(ex.split)}</td>
+      <td>${esc(ex.example)}</td>
+      <td>${esc(sh.sheet)}</td>
+      <td class="${cls(sh.rate_ex_multi)}">${pct(sh.rate_ex_multi)}</td>
+      <td class="mono">${sh.match}/${sh.compared}</td>
+      <td class="mono">${sh.multi_excluded ?? 0}</td>`;
+    document.getElementById("sheets1").appendChild(tr);
+  });
+});
+</script>
+</body>
+</html>

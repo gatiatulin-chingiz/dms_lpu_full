@@ -1,0 +1,26 @@
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+cache/
+pytest-of-grchi/
+out/
+*.log
+.streamlit/
+~$*
+.venv/
+venv/
+dist/
+build/
+*.egg-info/
+/tmp*
+/pip-*/
+
+# Данные заказчика в репозиторий не попадают
+/examples/
+/samples/
+/deploy_temp/
+deploy_errors.txt
+make_service_temp.sh
+docs/lpu_codes_dictionary.md
