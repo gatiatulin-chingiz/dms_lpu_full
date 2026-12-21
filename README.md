@@ -123,6 +123,11 @@ volume; при необходимости `deploy.replicas` можно увел�
 «Справочник ЛПУ: …» и в «Технических деталях» (там же причина, по которой не
 сработала БД).
 
+Для деплоя через GitLab файл удобнее положить в папку `reference/lpu_list.xls`
+в корне репозитория: Dockerfile копирует `reference/` в образ, а
+`docker-compose.yml` задаёт `LPU_DEFAULT_PATH=/home/model_user/model/reference/lpu_list.xls`.
+Это данные заказчика — коммитить их только в корпоративный репозиторий.
+
 ```bash
 # один раз, на узле, где крутится сервис (volume dms_lpu_cache)
 docker run --rm -v dms_lpu_cache:/data -v "$PWD/extras":/src:ro busybox \
