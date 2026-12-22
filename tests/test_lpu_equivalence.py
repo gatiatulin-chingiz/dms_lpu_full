@@ -392,6 +392,25 @@ def test_stub_metro_prefix_keeps_real_street_after_marker():
     assert p2.house == "5", p2
 
 
+def test_stub_metro_station_named_like_street_is_not_street():
+    """«м. Проспект Мира» — название станции, а не улица в хвосте адреса."""
+    norm = StubAddressNormalizer()
+    p = norm.normalize_address("Грохольский пер., д.31, м. Проспект Мира")
+    assert p.street == "грохольский", p
+    assert p.house == "31", p
+    # настоящий адрес на Проспекте Мира с той же станцией в хвосте
+    p2 = norm.normalize_address(
+        "г. Москва, Проспект Мира, д. 26, стр. 6, м. Проспект Мира"
+    )
+    assert p2.street == "мира", p2
+    assert p2.house == "26", p2
+    assert p2.building == "6", p2
+    # метро впереди: станция отбрасывается, улица после неё остаётся
+    p3 = norm.normalize_address("м. Проспект Мира, Грохольский пер., д.31")
+    assert p3.street == "грохольский", p3
+    assert p3.house == "31", p3
+
+
 def test_stub_postal_is_not_house_and_building_becomes_house():
     norm = StubAddressNormalizer()
     p = norm.normalize_address(
