@@ -396,6 +396,56 @@ def test_pdf_export_appends_result_sheet():
     assert wb[RESULT_SHEET_NAME].max_row >= len(page) + 1
 
 
+def test_export_result_workbook_without_sheets_keeps_visible_sheet():
+    """Пустой набор листов (все пропущены) не должен ронять выгрузку."""
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    from src.export import export_result_workbook
+
+    page = build_result_page([], contract_present=False)
+    data = export_result_workbook({}, result_page=page)
+    wb = load_workbook(BytesIO(data))
+    assert RESULT_SHEET_NAME in wb.sheetnames
+    assert any(ws.sheet_state == "visible" for ws in wb.worksheets)
+
+
+def _workbook_bytes_all_hidden() -> bytes:
+    import io
+    import zipfile
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Задание"
+    ws.append(["Наименование ЛПУ", "Адрес ЛПУ"])
+    ws.append(["Клиника А", "г. Москва, ул. Ленина, 1"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    zin = zipfile.ZipFile(io.BytesIO(buf.getvalue()))
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == "xl/workbook.xml":
+                data = data.replace(b'state="visible"', b'state="hidden"')
+            zout.writestr(item, data)
+    return out.getvalue()
+
+
+def test_export_filled_zadanie_makes_hidden_sheet_visible():
+    """Если в исходной книге все листы скрыты, книга всё равно сохраняется."""
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    from src.export import export_filled_zadanie
+
+    data = export_filled_zadanie(_workbook_bytes_all_hidden(), {}, result_page=None)
+    wb = load_workbook(BytesIO(data))
+    assert any(ws.sheet_state == "visible" for ws in wb.worksheets)
+
+
 def test_task_sheet_includes_all_result_columns():
     from io import BytesIO
 
