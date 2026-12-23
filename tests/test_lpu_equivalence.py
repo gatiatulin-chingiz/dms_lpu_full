@@ -79,8 +79,8 @@ def test_same_address_same_name_codes_are_interchangeable():
     assert index.codes_same_location("77ПК00403", "77ПК00559")
 
 
-def test_near_equal_family_branches_return_both_codes():
-    """Голова и филиал одной семьи при почти равном score — оба кода в ответе."""
+def test_exact_family_point_returns_single_code():
+    """Точное имя и адрес — один код и 100%, без «много вариантов» по веткам."""
     index = _prepared_index(
         [
             _lpu_row(
@@ -105,8 +105,11 @@ def test_near_equal_family_branches_return_both_codes():
         index=index,
         normalizer=StubAddressNormalizer(),
     )
+    assert res.status == STATUS_FOUND, (res.status, res.comment)
+    assert res.confidence == 100.0, res.confidence
     codes = [c.strip() for c in str(res.enrich.get("code") or "").splitlines() if c.strip()]
-    assert "77ПК00100" in codes and "77ПК00100-1" in codes, codes
+    assert len(codes) == 1, codes
+    assert codes[0] in {"77ПК00100", "77ПК00100-1"}
 
 
 def test_same_address_different_names_are_not_duplicates():
@@ -498,8 +501,8 @@ def test_stub_city_after_postfix_g_is_city_not_street():
     assert p2.city == "волхов", p2
 
 
-def test_two_legal_cards_same_address_both_in_multi():
-    """Две карточки одной точки (переименование, разные семьи) — оба кода в MULTI."""
+def test_two_legal_cards_same_address_exact_returns_single_code():
+    """Две карточки одной точки: точный адрес даёт один код, вторая — альтернатива."""
     index = _prepared_index(
         [
             _lpu_row(
@@ -526,13 +529,19 @@ def test_two_legal_cards_same_address_both_in_multi():
         index=index,
         normalizer=StubAddressNormalizer(),
     )
-    assert r.status == STATUS_MULTI, (r.status, r.comment)
+    assert r.status == STATUS_FOUND, (r.status, r.comment)
+    assert r.confidence == 100.0, r.confidence
     codes = {
         c.strip()
         for c in str(r.enrich.get("code") or "").splitlines()
         if c.strip()
     }
-    assert codes == {"38ПК00026-1", "38БК00070-6"}, codes
+    assert len(codes) == 1, codes
+    chosen = next(iter(codes))
+    other = (
+        "38БК00070-6" if chosen == "38ПК00026-1" else "38ПК00026-1"
+    )
+    assert other in (r.alternatives or ""), r.alternatives
 
 
 def test_street_typo_in_new_address_matches():

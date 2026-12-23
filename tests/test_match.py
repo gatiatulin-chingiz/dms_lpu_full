@@ -87,6 +87,73 @@ def test_exact_match_by_name_and_address():
     assert r.confidence >= 65
 
 
+def test_exact_address_match_excludes_other_branch_from_multi():
+    """Точный адрес лучшего отличает его от тёзки-сети на другом адресе."""
+    index = _prepared_index(
+        [
+            _lpu_row(
+                "ФБУЗ «Лечебно-реабилитационный центр Минэкономразвития России»",
+                "г. Москва, 119192, р-н. Раменки, пр-кт. Ломоносовский, д. 43",
+                code="77ПК00164",
+            ),
+            _lpu_row(
+                'ФБУЗ "Лечебно-реабилитационный центр Минэкономразвития России"',
+                "г. Москва, 121069, р-н. Пресненский, пер. Скатертный, д. 10-12, стр. 1",
+                code="77ПГ00090",
+            ),
+        ]
+    )
+    r = match_one(
+        name='ФБУЗ "Лечебно- реабилитационный центр Минэкономразвития России"',
+        address="119192, Москва г, Ломоносовский пр-кт, дом № 43",
+        city="Москва",
+        inn="",
+        ogrn="",
+        code="",
+        index=index,
+        normalizer=StubAddressNormalizer(),
+    )
+    assert r.status == STATUS_FOUND
+    assert r.enrich["code"] == "77ПК00164"
+    assert "77ПГ00090" in r.alternatives
+
+
+def test_exact_branch_gets_single_code_and_full_confidence():
+    """Точный адрес и бренд: один код и 100%, другие филиалы сети не размывают."""
+    index = _prepared_index(
+        [
+            _lpu_row(
+                'АО "Сеть Медси" (КПП)',
+                "г. Москва, ул. Ленина, д. 5",
+                code="77БК00001-КПП 1",
+            ),
+            _lpu_row(
+                'АО "Сеть Медси" (КПП)',
+                "г. Москва, ул. Мира, д. 7",
+                code="77БК00001-КПП 2",
+            ),
+            _lpu_row(
+                'АО "Сеть Медси" (КПП)',
+                "г. Москва, ул. Ленина, д. 9",
+                code="77БК00001-КПП 3",
+            ),
+        ]
+    )
+    r = match_one(
+        name='АО "Сеть Медси" (КПП)',
+        address="г. Москва, ул. Ленина, д. 5",
+        city="Москва",
+        inn="",
+        ogrn="",
+        code="",
+        index=index,
+        normalizer=StubAddressNormalizer(),
+    )
+    assert r.status == STATUS_FOUND, (r.status, r.comment)
+    assert r.confidence == 100.0, r.confidence
+    assert r.enrich["code"] == "77БК00001-КПП 1"
+
+
 def test_similar_name_different_address_format():
     index = _prepared_index(
         [

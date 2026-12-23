@@ -396,6 +396,50 @@ def test_pdf_export_appends_result_sheet():
     assert wb[RESULT_SHEET_NAME].max_row >= len(page) + 1
 
 
+def test_result_workbook_sheet_has_color_legend():
+    """result_MI (PDF-выгрузка) закрашен и имеет легенду, как лист задания Excel."""
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+
+    from src.export import export_result_workbook
+
+    df = pd.DataFrame(
+        [
+            {
+                "наименование": "Клиника А",
+                "адрес": "г. Москва, ул. Ленина, 1",
+                "Код ЛПУ": "77ПК1",
+                "Статус сверки": "Найдено",
+                "Комментарий": "",
+                "ЛПУ в текущем договоре": "Договор не подгружен",
+            }
+        ]
+    )
+    data = export_result_workbook(
+        {"PDF": df}, contract_columns=["ЛПУ в текущем договоре"]
+    )
+    ws = load_workbook(BytesIO(data))["result_MI"]
+    header = [ws.cell(1, c).value for c in range(1, ws.max_column + 1)]
+    assert "Легенда" in header
+    fill_of = {
+        ws.cell(1, c).value: ws.cell(1, c).fill.start_color.rgb
+        for c in range(1, ws.max_column + 1)
+    }
+    assert str(fill_of["наименование"]).upper().endswith("F8CBAD")
+    assert str(fill_of["Код ЛПУ"]).upper().endswith("FFF2CC")
+    assert str(fill_of["Статус сверки"]).upper().endswith("DDEBF7")
+    assert str(fill_of["ЛПУ в текущем договоре"]).upper().endswith("E4DFEC")
+    legend_col = header.index("Легенда") + 1
+    labels = [
+        str(ws.cell(row, legend_col + 1).value or "") for row in range(2, 6)
+    ]
+    assert any("Данные из задания" in t for t in labels)
+    assert any("справочника ЛПУ" in t for t in labels)
+    assert any("Служебные колонки" in t for t in labels)
+    assert any("договора" in t for t in labels)
+
+
 def test_export_result_workbook_without_sheets_keeps_visible_sheet():
     """Пустой набор листов (все пропущены) не должен ронять выгрузку."""
     from io import BytesIO

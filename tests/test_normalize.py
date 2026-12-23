@@ -187,6 +187,46 @@ def test_stub_keeps_city_before_street():
     assert p.house == "104/4"
 
 
+def test_stub_parses_poyezd_and_adjacent_short_street():
+    stub = StubAddressNormalizer()
+    p = stub.normalize_address(
+        "г. Москва, 123007, р-н. Хорошевский, проезд. 3-й Хорошёвский, д. 1, стр. 2"
+    )
+    assert p.street == "3-й хорошевский", p.street
+    assert p.house == "1", p.house
+    assert p.building == "2", p.building
+    p2 = stub.normalize_address(
+        "г. Москва, 125284, р-н. Беговой, проезд. 2-й Боткинский, д. 5, к. 3, кв. 4"
+    )
+    assert p2.street == "2-й боткинский", p2.street
+    assert p2.house == "5", p2.house
+    assert p2.building == "3", p2.building
+
+
+def test_stub_expands_short_street_qualifier():
+    stub = StubAddressNormalizer()
+    p = stub.normalize_address("119180, Москва г, Полянка М. ул, дом № 7/7, строение 1")
+    assert p.street == "малая полянка", p.street
+    assert p.house == "7/7", p.house
+    assert p.building == "1", p.building
+    p2 = stub.normalize_address("Москва г, Серпуховская Б. ул, дом № 30, строение 1")
+    assert p2.street == "большая серпуховская", p2.street
+    assert p2.house == "30", p2.house
+
+
+def test_stub_parses_spaced_house_letter_and_full_korpus():
+    stub = StubAddressNormalizer()
+    p = stub.normalize_address(
+        "454020, Челябинская обл, Челябинск г, Воровского ул, дом № 38 В"
+    )
+    assert p.house == "38в", p.house
+    p2 = stub.normalize_address(
+        "664033, Иркутская обл, Иркутск г, Лермонтова ул, дом № 267, корпус 2"
+    )
+    assert p2.house == "267", p2.house
+    assert p2.building == "2", p2.building
+
+
 def test_split_multiline_name_and_address():
     name, addr = split_name_and_address(
         "ООО «Ромашка»\nг. Москва, ул. Мира, д. 10\nм. Кунцевская"

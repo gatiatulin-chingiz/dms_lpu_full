@@ -36,7 +36,7 @@ def _lpu_row(name: str, address: str, code: str) -> dict:
     }
 
 
-def test_same_family_same_address_codes_are_listed():
+def test_same_family_same_address_exact_query_gets_single_code():
     index = LpuIndex(
         prepare_lpu_dataframe(
             pd.DataFrame(
@@ -71,11 +71,10 @@ def test_same_family_same_address_codes_are_listed():
         index=index,
         normalizer=StubAddressNormalizer(),
     )
-    assert res.status == "Много вариантов", res.status
+    assert res.status == "Найдено", (res.status, res.comment)
+    assert res.confidence == 100.0, res.confidence
     codes = [c.strip() for c in str(res.enrich.get("code") or "").splitlines() if c.strip()]
-    assert "77ПК00001-КДЦ" in codes, codes
-    assert "77ПК00001-ММЦ" in codes, codes
-    assert "77ПК00001-2" not in codes, "филиал по другому адресу не вариант"
+    assert codes == ["77ПК00001-КДЦ"], codes
 
 
 def test_multi_codes_enrich_fields_are_line_aligned():
@@ -98,9 +97,10 @@ def test_multi_codes_enrich_fields_are_line_aligned():
             normalizer=StubAddressNormalizer(),
         )
     )
+    # дом не совпадает с точкой — адрес не подтверждает однозначность
     res = match_one(
-        name="Сеть Клиника (КДЦ)",
-        address="г. Москва, ул. Ленина, д. 5",
+        name="Сеть Клиника",
+        address="г. Москва, ул. Ленина, д. 7",
         city="Москва",
         inn="",
         ogrn="",
@@ -108,7 +108,7 @@ def test_multi_codes_enrich_fields_are_line_aligned():
         index=index,
         normalizer=StubAddressNormalizer(),
     )
-    assert res.status == "Много вариантов", res.status
+    assert res.status == "Много вариантов", (res.status, res.comment)
     codes = [c.strip() for c in str(res.enrich.get("code") or "").splitlines() if c.strip()]
     names = str(res.enrich.get("name_short") or "").splitlines()
     addresses = str(res.enrich.get("address_list") or "").splitlines()
